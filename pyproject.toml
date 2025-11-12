@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyfackit"
+version = "0.1.0"
+description = "Pluggable 2FA library: Email OTP with swappable Sender/Store."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Your Name" }]
+license = { text = "MIT" }
+keywords = ["2FA", "OTP", "email", "security"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+
+# 目前核心不用外部套件；若要 Redis，可用 extras。
+dependencies = []
+
+[project.optional-dependencies]
+redis = ["redis>=5.0.0"]
+
+[project.urls]
+Homepage = "https://example.com/pyfackit"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# 如未來有 email 模板等靜態檔，加入這裡
+"pyfackit" = []
