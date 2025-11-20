@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>pyfackit Demo - Email OTP 一頁式</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f7;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-header {
+      background: #111827;
+      color: #f9fafb;
+      padding: 16px 24px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .app-header span {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      padding: 24px 20px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-top: 0;
+      margin-bottom: 12px;
+      color: #111827;
+    }
+
+    label {
+      font-size: 14px;
+      color: #374151;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="email"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="email"]:focus,
+    input[type="text"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px #2563eb22;
+    }
+
+    button {
+      margin-top: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 500;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .section {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .section:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    #send-message,
+    #verify-message {
+      font-size: 13px;
+      margin-top: 4px;
+      min-height: 18px;
+    }
+
+    #send-message.success,
+    #verify-message.success {
+      color: #16a34a;
+    }
+
+    #send-message.error,
+    #verify-message.error {
+      color: #b91c1c;
+    }
+
+    .rules {
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 12px 12px;
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    .rules h3 {
+      font-size: 13px;
+      margin: 0 0 6px;
+      color: #111827;
+    }
+
+    .rules ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .rules li {
+      margin-bottom: 4px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .app-footer {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>pyfackit · Email 驗證示範</h1>
+    <span>輸入 Email 取得一次性驗證碼（OTP）</span>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <!-- STEP 1 -->
+      <section class="section">
+        <h2>Step 1：輸入 Email 並取得驗證碼</h2>
+        <form id="send-form">
+          <label for="email">登入 Email</label>
+          <input type="email" name="email" id="email" placeholder="you@example.com" required>
+          <p class="hint">系統會寄出一次性驗證碼到此信箱，用於後續安全驗證。</p>
+          <button type="submit" id="send-btn">發送驗證碼</button>
+        </form>
+        <p id="send-message"></p>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="section">
+        <h2>Step 2：輸入驗證碼完成驗證</h2>
+
+        <form id="verify-form">
+          <input type="hidden" name="email" id="verify-email">
+          <label for="code">驗證碼</label>
+          <input type="text" name="code" id="code" placeholder="請輸入收到的驗證碼" required>
+          <p class="hint">請輸入剛剛寄到信箱中的驗證碼（過期或錯誤會無法通過）。</p>
+          <button type="submit" id="verify-btn">送出驗證</button>
+        </form>
+
+        <p id="verify-message"></p>
+      </section>
+
+      <!-- 規則說明 -->
+      <section>
+        <div class="rules">
+          <h3>驗證碼規則說明</h3>
+          <ul>
+            <li>驗證碼為伺服器產生的一次性代碼，用於確認 Email 持有人身分。</li>
+            <li>驗證碼有時間限制（約 5 分鐘），過期需重新取得。</li>
+            <li>短時間內重複索取會被系統限制，以避免濫用。</li>
+            <li>連續多次輸入錯誤可能導致帳號暫時鎖定。</li>
+            <li>驗證成功後，該驗證碼立即失效，無法重複使用。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="app-footer">
+      Demo powered by pyfackit · For educational and prototype use.
+    </div>
+  </div>
+
+  <script>
+    const sendForm = document.getElementById('send-form');
+    const sendMessage = document.getElementById('send-message');
+    const sendBtn = document.getElementById('send-btn');
+
+    const verifyForm = document.getElementById('verify-form');
+    const verifyMessage = document.getElementById('verify-message');
+    const verifyBtn = document.getElementById('verify-btn');
+
+    // STEP 1：發送驗證碼
+    sendForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      sendMessage.textContent = "";
+      sendMessage.className = "";
+      sendBtn.disabled = true;
+
+      const formData = new FormData(sendForm);
+      const email = formData.get("email");
+      document.getElementById("verify-email").value = email;
+
+      try {
+        const resp = await fetch('/api/send', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          sendMessage.className = "success";
+          sendMessage.textContent = data.message || "驗證碼已寄出，請檢查信箱。";
+        } else {
+          sendMessage.className = "error";
+          sendMessage.textContent = data.error || "發送失敗，請稍後再試。";
+        }
+      } catch (err) {
+        sendMessage.className = "error";
+        sendMessage.textContent = "請求失敗，請稍後再試。";
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    // STEP 2：驗證驗證碼
+    verifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      verifyMessage.textContent = "";
+      verifyMessage.className = "";
+      verifyBtn.disabled = true;
+
+      const formData = new FormData(verifyForm);
+
+      try {
+        const resp = await fetch('/api/verify', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          verifyMessage.className = "success";
+          verifyMessage.textContent = data.message || "驗證成功！";
+        } else {
+          verifyMessage.className = "error";
+          verifyMessage.textContent = data.error || "驗證失敗。";
+        }
+      } catch (err) {
+        verifyMessage.className = "error";
+        verifyMessage.textContent = "請求失敗，請稍後再試。";
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
