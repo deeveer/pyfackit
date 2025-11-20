@@ -1,46 +1,127 @@
-# pyfackit — 可插拔的二階段驗證 (2FA) 函式庫
+# pyfackit — Email OTP (2FA) 整合指南
 
-pyfackit 是一套以 Python 實作、**框架無關（framework-agnostic）** 的二階段驗證（2FA）函式庫。  
-目前內建 **Email OTP（一次性驗證碼）**，並支援模組化擴充架構，可自由替換：
+pyfackit 是一個輕量、框架無關的二階段驗證（2FA）函式庫。  
+適合整合到既有網站或後端 API，提供 **Email OTP 驗證** 功能。
 
-- 寄送通道（Sender）  
-- 儲存後端（Store）  
-- 安全策略（Settings）
-
-此專案適合應用於教育專題、原型開發（prototype）、中小型系統的二階段驗證需求，  
-也能作為研究 MFA（多因素驗證）安全策略的基礎實作。
+本文件教你如何在自己的專案快速導入 pyfackit。
 
 ---
 
-# ✨ 功能特色
+## 安裝
 
-- **可插拔設計（Pluggable Architecture）**
-  - `OtpService`：核心邏輯（發送・驗證・錯誤次數・鎖定）
-  - `Sender`：SMTP Email 寄送，可擴充 SMS、Line Bot、Webhook
-  - `Store`：Memory / Redis，可擴充 SQL 或雲端 Key-Value
-
-- **安全機制完整**
-  - 雜湊儲存驗證碼  
-  - 驗證碼 TTL（有效期限）  
-  - 最小重發間隔（Rate Limit）  
-  - 錯誤次數上限 + 鎖定（Locked）  
-  - HMAC 常數時間比較（避免時間攻擊）
-
-- **簡單整合任何框架**
-  - FastAPI / Flask / Django / Node.js 後端皆可使用  
-  - 不強制綁定前端框架
-
-- **附示範網站 Demo（FastAPI 一頁式）**
-  - Email + 驗證碼輸入  
-  - 提示錯誤次數、過期、節流  
-
----
-
-# 📦 安裝方式
-
-## 1. 建立虛擬環境（建議）
+在你的後端專案中執行：
 
 ```bash
-python -m venv .venv
-# Windows PowerShell：
-.\.venv\Scripts\Activate.ps1
+pip install pyfackit
+pip install python-dotenv redis
+```
+
+（如果從本地原始碼安裝）
+
+```bash
+pip install -e .
+```
+
+---
+
+## 設定環境變數（.env）
+
+在專案根目錄新增 `.env`：
+
+```env
+REDIS_URL=redis://localhost:6379/0
+
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_app_password
+```
+
+> SMTP 建議使用 Gmail 的 **應用程式密碼**。  
+> Redis 可使用本機 / Docker / 雲端 Redis。
+
+---
+
+## 建立設定（可選）
+
+```python
+from pyfackit import Settings
+
+settings = Settings(
+    code_length=6,
+    ttl_seconds=300,
+    max_attempts=5,
+    min_resend_interval=60,
+    lock_minutes=10
+)
+```
+
+---
+
+## 初始化 OtpService
+
+```python
+import os
+from dotenv import load_dotenv
+from pyfackit import OtpService, EmailSmtpSender, Settings
+from pyfackit.stores.redis_store import RedisStore
+
+load_dotenv()
+
+sender = EmailSmtpSender(
+    host="smtp.gmail.com",
+    port=587,
+    username=os.getenv("SMTP_USER"),
+    password=os.getenv("SMTP_PASS"),
+    use_tls=True,
+)
+
+store = RedisStore(url=os.getenv("REDIS_URL"))
+settings = Settings()
+
+otp_service = OtpService(sender, store, settings)
+```
+
+---
+
+## 發送驗證碼
+
+```python
+otp_service.issue(
+    user_id=user.id,
+    channel="email",
+    destination=user.email
+)
+```
+
+---
+
+## 驗證驗證碼
+
+```python
+otp_service.verify(
+    user_id=user.id,
+    channel="email",
+    code=code_from_user
+)
+```
+
+驗證成功後 → 建立 session / JWT / 登入。
+
+---
+
+## 總結流程
+
+1. 使用者登入 → 密碼正確  
+2. 後端呼叫：  
+   ```
+   otp_service.issue(user.id, "email", user.email)
+   ```
+3. 前端輸入驗證碼  
+4. 後端驗證：  
+   ```
+   otp_service.verify(user.id, "email", code)
+   ```
+5. 驗證成功 → 正式登入  
+
+---
+
+完成！
