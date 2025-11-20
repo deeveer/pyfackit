@@ -71,3 +71,7 @@ pyfackit_minimal.zip
 # Logs
 *.log
 logs/
+
+
+# .env
+.env

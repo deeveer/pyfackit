@@ -1,17 +1,28 @@
-from pyfackit import OtpService, EmailSmtpSender, MemoryStore, Settings
+from pyfackit import OtpService, EmailSmtpSender, Settings
+from pyfackit.stores.redis_store import RedisStore
 from pyfackit.exceptions import OtpError
+
+from dotenv import load_dotenv
+import os
+
+load_dotenv() 
+
+redis_url = os.getenv("REDIS_URL")
+smtp_user = os.getenv("SMTP_USER")
+smtp_pass = os.getenv("SMTP_PASS")
+
 
 if __name__ == "__main__":
     sender = EmailSmtpSender(
         host="smtp.gmail.com", port=587,
-        username="pyfackit@gmail.com", password="none",
+        username=smtp_user, password=smtp_pass,
         use_tls=True
     )
-    store = MemoryStore()
+    store = RedisStore(url=redis_url)
     svc = OtpService(sender, store, Settings())
 
     user = "test_user"
-    email = "test@gmail.com"
+    email = "testuser@gmail.com"
 
     try:
         svc.issue(user, "email", email)
