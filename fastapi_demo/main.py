@@ -15,6 +15,12 @@ from pyfackit.exceptions import (
     InvalidCodeError,
 )
 
+from pyfackit import TotpService, TotpSettings
+import base64
+import qrcode
+from io import BytesIO
+
+
 # ─────────────────────────────
 # 環境與服務初始化
 # ─────────────────────────────
@@ -50,10 +56,48 @@ settings = Settings(
 
 otp_service = OtpService(sender, store, settings)
 
+totp_settings = TotpSettings(
+    issuer="pyfackit-demo",
+    step_seconds=30,
+    digits=6,
+    max_attempts=5,
+    lock_minutes=1,
+)
+totp_service = TotpService(store, totp_settings)
+
+
+
 app = FastAPI()
 templates = Jinja2Templates(
     directory=os.path.join(os.path.dirname(__file__), "templates")
 )
+
+
+@app.post("/api/totp/setup")
+async def totp_setup(payload: dict):
+    user_id = payload.get("user_id")
+    if not user_id:
+        return {"success": False, "message": "缺少 user_id"}
+
+    secret = totp_service.create_secret(user_id, overwrite=False)
+
+    uri = totp_service.get_provisioning_uri(user_id, account_name=user_id)
+
+    qr = qrcode.QRCode(box_size=8, border=2)
+    qr.add_data(uri)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+
+    buffer = BytesIO()
+    img.save(buffer, format="PNG")
+    qr_b64 = base64.b64encode(buffer.getvalue()).decode()
+
+    return {
+        "success": True,
+        "secret": secret,
+        "otpauth_uri": uri,
+        "qr_base64": qr_b64,
+    }
 
 # ─────────────────────────────
 # 單一 HTML 頁面
@@ -141,6 +185,25 @@ async def api_verify(email: str = Form(...), code: str = Form(...)):
             status_code=400,
             content={"ok": False, "error": "驗證失敗。", "detail": str(e)},
         )
+
+@app.post("/api/totp/verify")
+async def totp_verify(payload: dict):
+    user_id = payload.get("user_id")
+    code = payload.get("code")
+
+    if not user_id or not code:
+        return {"success": False, "message": "缺少必要欄位"}
+
+    try:
+        ok = totp_service.verify(user_id, code)
+        return {"success": True}
+    except LockedError:
+        return {"success": False, "message": "已超出錯誤次數，請稍後再試"}
+    except InvalidCodeError:
+        return {"success": False, "message": "驗證碼錯誤"}
+    except Exception as e:
+        return {"success": False, "message": str(e)}
+
 
 # 開發啟動：
 # uvicorn fastapi_demo.main:app --reload --port 8000
