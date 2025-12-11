@@ -13,7 +13,7 @@ pyfackit 是一個輕量、框架無關的二階段驗證（2FA）函式庫。
 
 ```bash
 pip install pyfackit
-pip install python-dotenv redis
+pip install redis
 ```
 
 （如果從本地原始碼安裝）
@@ -25,12 +25,8 @@ pip install -e .
 ---
 
 ## 設定環境變數（.env）
-
-在專案根目錄新增 `.env`：
-
 ```env
 REDIS_URL=redis://localhost:6379/0
-
 SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_password
 ```
