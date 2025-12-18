@@ -62,6 +62,7 @@ totp_settings = TotpSettings(
     digits=6,
     max_attempts=5,
     lock_minutes=1,
+    allowed_drift_steps=0,
 )
 totp_service = TotpService(store, totp_settings)
 
