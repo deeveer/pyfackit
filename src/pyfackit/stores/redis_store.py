@@ -11,7 +11,6 @@ class RedisStore(Store):
     def __init__(self, url: Optional[str] = None, prefix: str = "pyfackit"):
         self.url = url or os.getenv("REDIS_URL")
         self.prefix = prefix
-        # decode_responses=True 讓回傳自動轉成 str
         self.client = redis.Redis.from_url(self.url, decode_responses=True)
 
     def _k(self, key: str) -> str:
@@ -23,7 +22,6 @@ class RedisStore(Store):
         key = self._k(key)
         value_str = str(value)
         if ttl is not None:
-            # Redis setex 自動設定過期時間（秒）
             self.client.setex(key, ttl, value_str)
         else:
             self.client.set(key, value_str)

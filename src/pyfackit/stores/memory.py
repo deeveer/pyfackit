@@ -6,10 +6,8 @@ from typing import Any, Optional
 from .base import Store
 
 class MemoryStore(Store):
-    """
-    In-memory store with TTL and atomic incr.
-    適合開發/測試；部署請替換為 Redis/DB 實作。
-    """
+    
+    # In-memory store with TTL and atomic incr.
 
     def __init__(self) -> None:
         self._data: dict[str, tuple[Any, Optional[float]]] = {}
@@ -46,13 +44,11 @@ class MemoryStore(Store):
         with self._lock:
             self._purge_if_expired_unlocked(key)
             if key not in self._data:
-                # default value 0 without expiry
                 self._data[key] = (0, None)
             value, expire_at = self._data[key]
             try:
                 new_val = int(value) + 1
             except Exception:
-                # If non-int present, reset to 1 to keep semantics simple
                 new_val = 1
             self._data[key] = (new_val, expire_at)
             return new_val

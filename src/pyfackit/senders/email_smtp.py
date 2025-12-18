@@ -7,14 +7,6 @@ from .base import Sender
 from ..exceptions import SendError
 
 class EmailSmtpSender(Sender):
-    """
-    Minimal SMTP sender with TLS/STARTTLS.
-    - host/port：SMTP 伺服器資訊
-    - username/password：建議使用「應用程式密碼」
-    - use_tls=True：先連明文再 STARTTLS；若 False 則使用 SSL 直連
-    - from_addr：寄件位址（預設 username）
-    - subject_prefix：主旨前綴（例如品牌/服務名）
-    """
 
     def __init__(
         self,
@@ -40,7 +32,7 @@ class EmailSmtpSender(Sender):
         msg["To"] = to
         msg["Subject"] = f"{self.subject_prefix}Your verification code"
 
-        # 可客製的內文（避免暴露敏感資訊；不含任何登入連結）
+       
         extra = ""
         if template_ctx and template_ctx.get("body_extra"):
             extra = f"\n\n{template_ctx['body_extra']}"
