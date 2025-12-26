@@ -74,7 +74,7 @@ class OtpService:
             self.store.delete(attempts_key)
             raise
 
-        return code_key  # request_id，可擴充成 trace_id / token_id
+        return code_key  
 
     def verify(self, user_id: str, channel: str, code: str) -> bool:
         now = time.time()
