@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>pyfackit Demo - 二階段驗證</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-header {
+      background: #111827;
+      color: #f9fafb;
+      padding: 16px 24px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .app-header span {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      padding: 24px 22px 20px;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-top: 0;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 0 0 8px;
+      color: #111827;
+    }
+
+    label {
+      font-size: 14px;
+      color: #374151;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="email"],
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      background: #f9fafb;
+    }
+
+    input[type="email"]:focus,
+    input[type="text"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px #2563eb22;
+      background: #ffffff;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 500;
+      transition: background 0.15s ease, transform 0.05s ease, box-shadow 0.1s ease;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 2px 5px rgba(37, 99, 235, 0.3);
+    }
+
+    .section {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .section:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    #send-message,
+    #verify-message,
+    #totp-result {
+      font-size: 13px;
+      margin-top: 6px;
+      min-height: 18px;
+    }
+
+    #send-message.success,
+    #verify-message.success,
+    #totp-result.success {
+      color: #16a34a;
+    }
+
+    #send-message.error,
+    #verify-message.error,
+    #totp-result.error {
+      color: #b91c1c;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .rules {
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 12px 12px;
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    .rules h3 {
+      font-size: 13px;
+      margin: 0 0 6px;
+      color: #111827;
+    }
+
+    .rules ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .rules li {
+      margin-bottom: 4px;
+    }
+
+    .qr-wrapper {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .qr-wrapper img {
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 8px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .app-footer {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <h1>pyfackit · 二階段驗證示範</h1>
+    <span>展示 Email OTP 與 TOTP（App 驗證）整合流程</span>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <!-- EMAIL OTP -->
+      <section class="section">
+        <h2>Email 驗證碼（OTP）<span class="tag">Step 1</span></h2>
+        <p class="hint">模擬現有系統加入「寄送一次性驗證碼」的流程。</p>
+
+        <form id="send-form">
+          <label for="email">登入 Email</label>
+          <input type="email" name="email" id="email" placeholder="you@example.com" required>
+          <p class="hint">系統會寄出一次性驗證碼到此信箱，用於後續安全驗證。</p>
+          <button type="submit" id="send-btn">發送驗證碼</button>
+        </form>
+        <p id="send-message"></p>
+      </section>
+
+      <section class="section">
+        <h2>輸入驗證碼完成驗證<span class="tag">Step 2</span></h2>
+
+        <form id="verify-form">
+          <input type="hidden" name="email" id="verify-email">
+          <label for="code">驗證碼</label>
+          <input type="text" name="code" id="code" placeholder="請輸入收到的驗證碼" required>
+          <p class="hint">請輸入剛剛寄到信箱中的驗證碼（過期或錯誤會無法通過）。</p>
+          <button type="submit" id="verify-btn">送出驗證</button>
+        </form>
+
+        <p id="verify-message"></p>
+      </section>
+
+      <!-- TOTP -->
+      <section class="section">
+        <h2>啟用 TOTP（Google Authenticator）<span class="tag">Step 1</span></h2>
+        <p class="hint">此區塊示範如何將帳號綁定到 Authenticator App，提供時間型一次性密碼（TOTP）。</p>
+
+        <label for="totp-user">綁定帳號（Email / user_id）</label>
+        <input id="totp-user" type="email" placeholder="example@gmail.com">
+
+        <button type="button" onclick="setupTotp()">產生 TOTP QR Code</button>
+
+        <div id="qr-section" class="qr-wrapper" style="display:none;">
+          <p class="hint">請用 Google Authenticator / Microsoft Authenticator 掃描下方 QR Code：</p>
+          <img id="totp-qr" style="width:200px; height:200px;">
+        </div>
+
+        <div id="totp-verify-section" style="margin-top:10px; display:none;">
+          <label for="totp-code">輸入 App 顯示的六位驗證碼</label>
+          <input id="totp-code" type="text" placeholder="例如 123456">
+          <button type="button" onclick="verifyTotp()">驗證 TOTP</button>
+        </div>
+
+        <p id="totp-result"></p>
+      </section>
+
+      <!-- 規則說明 -->
+      <section>
+        <div class="rules">
+          <h3>驗證機制說明</h3>
+          <ul>
+            <li>Email OTP：由伺服器產生的一次性驗證碼，用於確認 Email 持有人身分。</li>
+            <li>OTP 有時間限制（例如 5 分鐘），過期需重新取得。</li>
+            <li>系統包含節流機制，短時間內重複索取會被限制，以避免濫用。</li>
+            <li>連續多次輸入錯誤會導致暫時鎖定，防止暴力嘗試。</li>
+            <li>TOTP：使用固定的 secret 與時間計算，每 30 秒產生新驗證碼（不經過 Email / SMS）。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="app-footer">
+      Demo powered by pyfackit · For educational and prototype use.
+    </div>
+  </div>
+
+  <script>
+    const sendForm = document.getElementById('send-form');
+    const sendMessage = document.getElementById('send-message');
+    const sendBtn = document.getElementById('send-btn');
+
+    const verifyForm = document.getElementById('verify-form');
+    const verifyMessage = document.getElementById('verify-message');
+    const verifyBtn = document.getElementById('verify-btn');
+
+    // STEP 1：發送驗證碼
+    sendForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      sendMessage.textContent = "";
+      sendMessage.className = "";
+      sendBtn.disabled = true;
+
+      const formData = new FormData(sendForm);
+      const email = formData.get("email");
+      document.getElementById("verify-email").value = email;
+
+      try {
+        const resp = await fetch('/api/send', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          sendMessage.className = "success";
+          sendMessage.textContent = data.message || "驗證碼已寄出，請檢查信箱。";
+        } else {
+          sendMessage.className = "error";
+          sendMessage.textContent = data.error || "發送失敗，請稍後再試。";
+        }
+      } catch (err) {
+        sendMessage.className = "error";
+        sendMessage.textContent = "請求失敗，請稍後再試。";
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    // STEP 2：驗證驗證碼
+    verifyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      verifyMessage.textContent = "";
+      verifyMessage.className = "";
+      verifyBtn.disabled = true;
+
+      const formData = new FormData(verifyForm);
+
+      try {
+        const resp = await fetch('/api/verify', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await resp.json();
+
+        if (data.ok) {
+          verifyMessage.className = "success";
+          verifyMessage.textContent = data.message || "驗證成功！";
+        } else {
+          verifyMessage.className = "error";
+          verifyMessage.textContent = data.error || "驗證失敗。";
+        }
+      } catch (err) {
+        verifyMessage.className = "error";
+        verifyMessage.textContent = "請求失敗，請稍後再試。";
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    });
+
+    async function setupTotp() {
+      const user = document.getElementById("totp-user").value;
+      if (!user) {
+        alert("請輸入 Email（或 user_id）");
+        return;
+      }
+
+      const res = await fetch("/api/totp/setup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ user_id: user })
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        alert("建立 TOTP 失敗: " + data.message);
+        return;
+      }
+
+      // 顯示 QR Code
+      document.getElementById("qr-section").style.display = "flex";
+      document.getElementById("totp-qr").src = "data:image/png;base64," + data.qr_base64;
+
+      // 顯示 TOTP 驗證欄位
+      document.getElementById("totp-verify-section").style.display = "block";
+      const result = document.getElementById("totp-result");
+      result.textContent = "";
+      result.className = "";
+    }
+
+    async function verifyTotp() {
+      const user = document.getElementById("totp-user").value;
+      const code = document.getElementById("totp-code").value;
+      const p = document.getElementById("totp-result");
+
+      const res = await fetch("/api/totp/verify", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ user_id: user, code })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        p.textContent = "TOTP 驗證成功！";
+        p.className = "success";
+      } else {
+        p.textContent = "失敗：" + (data.message || "驗證失敗");
+        p.className = "error";
+      }
+    }
+  </script>
+</body>
+</html>
