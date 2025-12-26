@@ -17,7 +17,6 @@ classifiers = [
   "Operating System :: OS Independent",
 ]
 
-# 目前核心不用外部套件；若要 Redis，可用 extras。
 dependencies = []
 
 [project.optional-dependencies]
@@ -30,5 +29,4 @@ Homepage = "https://example.com/pyfackit"
 where = ["src"]
 
 [tool.setuptools.package-data]
-# 如未來有 email 模板等靜態檔，加入這裡
 "pyfackit" = []

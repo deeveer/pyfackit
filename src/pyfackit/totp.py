@@ -74,7 +74,7 @@ class TotpService:
     ) -> str:
         secret = self.store.get(self._secret_key(user_id))
         if not secret:
-            raise OtpError("TOTP 尚未為此使用者建立 secret")
+            raise OtpError("TOTP has not been initialized for this user.")
 
         totp = pyotp.TOTP(
             s=secret,
@@ -101,11 +101,11 @@ class TotpService:
             except ValueError:
                 locked_until = 0.0
             if locked_until > now:
-                raise LockedError("已超出錯誤次數，請稍後再試。")
+                raise LockedError("Too many failed attempts. Please try again later.")
 
         secret = self.store.get(self._secret_key(user_id))
         if not secret:
-            raise OtpError("TOTP 尚未啟用或 secret 不存在")
+            raise OtpError("TOTP is not enabled or the secret does not exist.")
 
         totp = pyotp.TOTP(
             s=secret,
@@ -115,7 +115,7 @@ class TotpService:
 
         code = code.strip()
         if not code:
-            raise InvalidCodeError("驗證碼不得為空")
+            raise InvalidCodeError("The verification code must not be empty.")
 
         is_valid = totp.verify(
             code,
@@ -137,6 +137,6 @@ class TotpService:
         if attempts >= self.settings.max_attempts and self.settings.lock_minutes > 0:
             locked_until = now + self.settings.lock_minutes * 60
             self.store.set(lock_key, str(locked_until), ttl=self.settings.lock_minutes * 60)
-            raise LockedError("已超出錯誤次數，請稍後再試。")
+            raise LockedError("Too many failed attempts. Please try again later.")
 
-        raise InvalidCodeError("驗證碼錯誤")
+        raise InvalidCodeError("Invalid verification code.")
